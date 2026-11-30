@@ -1,6 +1,8 @@
 // Cutline: wires the store, media engine and panels together, and handles shortcuts,
 // autosave, panel resizing, offline support and files opened from the desktop.
 
+// Capture install events before the editor is mounted.
+import './ui/install.js';
 import { Store } from './store.js';
 import { MediaLibrary } from './engine/media.js';
 import { Player } from './engine/player.js';

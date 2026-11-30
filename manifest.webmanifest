@@ -2,7 +2,6 @@
   "name": "Cutline video editor",
   "short_name": "Cutline",
   "description": "Edit video in your browser. Works offline; files never leave your computer.",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

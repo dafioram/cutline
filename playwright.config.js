@@ -14,7 +14,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}/`,
+    // Exercise the same repository subpath as GitHub Pages.
+    baseURL: `http://localhost:${PORT}/cutline/`,
     viewport: { width: 1440, height: 900 },
     acceptDownloads: true,
     trace: 'retain-on-failure',
@@ -34,8 +35,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node scripts/serve.mjs ${PORT}`,
-    url: `http://localhost:${PORT}/`,
+    command: `node scripts/serve.mjs ${PORT} /cutline/`,
+    url: `http://localhost:${PORT}/cutline/`,
     reuseExistingServer: !process.env.CI,
   },
 });

@@ -3,8 +3,12 @@
 // the first time it's used (or when the user downloads it from Movie settings).
 // Bump VERSION whenever any file below changes so installed copies update.
 
-const VERSION = 'cutline-v1.0.0';
-const RUNTIME = 'cutline-runtime-v1';
+const VERSION = 'cutline-fbdd595010d5';
+// Cache Storage is shared by every app on the origin (including sibling Pages
+// repositories). Only read or delete caches belonging to this app's scope.
+const CACHE_PREFIX = `cutline:${self.registration.scope}:`;
+const SHELL = `${CACHE_PREFIX}${VERSION}`;
+const RUNTIME = `${CACHE_PREFIX}runtime-v1`;
 
 // Every file the app needs to start offline. `npm run check:sw` fails if this list is out of date.
 const PRECACHE = [
@@ -48,6 +52,7 @@ const PRECACHE = [
   'js/ui/dom.js',
   'js/ui/drag.js',
   'js/ui/export-dialog.js',
+  'js/ui/install.js',
   'js/ui/menu.js',
   'js/ui/preview.js',
   'js/ui/properties.js',
@@ -75,7 +80,7 @@ const ON_DEMAND = ['vendor/ffmpeg/ffmpeg-core.js', 'vendor/ffmpeg/ffmpeg-core.wa
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
-      .open(VERSION)
+      .open(SHELL)
       .then((cache) => cache.addAll(PRECACHE.map((p) => new Request(p, { cache: 'reload' })))),
   );
 });
@@ -84,7 +89,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== RUNTIME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== SHELL && k !== RUNTIME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -102,6 +107,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (!url.href.startsWith(self.registration.scope)) return;
 
   if (isOnDemand(url)) {
     event.respondWith(
@@ -118,13 +124,13 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('index.html', { ignoreSearch: true }).then((hit) => hit || fetch(req)).catch(() => fetch(req)),
+      caches.open(SHELL).then((cache) => cache.match('index.html', { ignoreSearch: true })).then((hit) => hit || fetch(req)),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
+    caches.open(SHELL).then((cache) => cache.match(req, { ignoreSearch: true })).then((hit) => {
       if (hit) return hit;
       return fetch(req);
     }),

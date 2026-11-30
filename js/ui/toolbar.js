@@ -3,6 +3,7 @@
 import { h, icon, button, clear, isMac } from './dom.js';
 import { showMenu } from './menu.js';
 import { modal } from './dialogs.js';
+import { installApp, isAppWindow } from './install.js';
 
 const MOD = isMac ? '⌘' : 'Ctrl';
 
@@ -38,7 +39,7 @@ export function aboutDialog() {
       'div',
       {},
       h('p', {}, 'Cutline edits video entirely in your browser. Files you import are stored in this browser’s private storage and never uploaded anywhere.'),
-      h('p', {}, 'It works offline once loaded. Install it from the browser’s address bar to use it like a desktop app.'),
+      h('p', {}, 'It works offline once loaded. Use Install Cutline in the ⋯ menu to use it like a desktop app, including on ChromeOS.'),
       h('p', {}, 'Open-source components: mp4-muxer, webm-muxer, fflate, gifenc (MIT), heic2any (MIT) and ffmpeg.wasm (MIT wrapper, GPL core) for converting unusual formats.'),
     ),
     buttons: [{ label: 'Close', value: true, primary: true }],
@@ -81,6 +82,7 @@ export function mountToolbar(root, app) {
         { label: 'Freeze frame at playhead', onClick: () => actions.freezeFrame() },
         { label: 'Clean up unused media…', onClick: () => actions.cleanUp() },
         'sep',
+        { label: isAppWindow() ? 'Cutline is installed' : 'Install Cutline…', disabled: isAppWindow(), onClick: installApp },
         { label: 'Keyboard shortcuts', onClick: shortcutsDialog },
         { label: 'About Cutline', onClick: aboutDialog },
       ]);

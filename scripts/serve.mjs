@@ -1,4 +1,4 @@
-// Minimal static server for local development and tests: `npm start` (port 8080 or $PORT).
+// Minimal static server: npm start, or node scripts/serve.mjs 8080 /cutline/.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT || process.argv[2] || 8080);
+const basePath = process.argv[3] || '/';
+if (!basePath.startsWith('/') || !basePath.endsWith('/')) throw new Error('Base path must start and end with /');
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -27,7 +29,11 @@ const types = {
 http
   .createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
-    let file = path.join(root, decodeURIComponent(url.pathname));
+    if (!url.pathname.startsWith(basePath)) {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    let file = path.join(root, decodeURIComponent(url.pathname.slice(basePath.length)));
     if (!file.startsWith(root)) {
       res.writeHead(403).end();
       return;
@@ -42,4 +48,4 @@ http
       fs.createReadStream(file).pipe(res);
     });
   })
-  .listen(port, () => console.log(`Cutline running at http://localhost:${port}/`));
+  .listen(port, () => console.log(`Cutline running at http://localhost:${port}${basePath}`));

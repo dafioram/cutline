@@ -52,7 +52,18 @@ The headline feature is **splitting a finished movie into fixed-length parts** (
 
 ## Using it
 
-Open the hosted site in **Chrome or Edge on a desktop or laptop**. To install it as an app, use the install icon at the right end of the address bar. Installed, it runs in its own window, works offline and can open video, audio and image files from your file manager.
+Open the [hosted site](https://dafioram.github.io/cutline/) in **Chrome or Edge on a desktop or laptop, including ChromeOS**. Choose **⋯ → Install Cutline…** inside the editor, or use the install icon at the right end of the address bar. When Chrome offers installation, the editor opens its native install prompt; otherwise it shows installation help. Installed, it runs in its own window, works offline and can open video, audio and image files from your file manager.
+
+If installation is missing on a Chromebook:
+
+1. Open the hosted site in a regular Chrome window, rather than Guest or Incognito mode. Check the launcher for an existing Cutline app.
+2. Try Chrome’s **⋮ → Cast, save, and share → Install page as app** (the wording varies by version). Keep the page open and online while the offline files download.
+3. Update ChromeOS. School or work device policies can restrict installation; an in-app button cannot bypass them.
+4. If it still fails, check **DevTools → Application → Manifest** and **Service workers**. Report any errors along with the ChromeOS version and whether the install option is missing or produces an error. Do not clear site data to troubleshoot: it contains your saved project and imported media.
+
+The manifest intentionally omits `id`, so its stable `start_url` becomes its identity: `/cutline/` on GitHub Pages, or the corresponding directory on another host. Manifest `id` values resolve against the **origin**, not the manifest directory: `"id": "./"` incorrectly identifies this app as `https://dafioram.github.io/` and can collide with other PWAs on the same origin. Keep `start_url` stable; if adding an explicit ID, use the deployed path (such as `/cutline/`), not `./`.
+
+**Existing installations made before this correction:** Chrome may treat the corrected identity as a separate app. Save a project copy and retain the original media before removing an old shortcut. When uninstalling, leave any option to delete browsing/site data unchecked; apps on this GitHub Pages origin share storage. This change does not clear project data.
 
 ### Keyboard shortcuts
 
@@ -105,6 +116,7 @@ npm run test:e2e                    # browser tests
 
 - **Unit tests** (`tests/unit/`) cover the editing model: placing, snapping, pushing, trimming, splitting and deleting clips; overlay lanes; transitions and what gets drawn at each moment; split points and file names; the running clock format; music dimming curves; GIF size planning; scene detection; SRT parsing; and reading recording dates from MP4 files.
 - **The offline-cache check** (`scripts/check-precache.mjs`) fails if a file the app needs isn't in the service worker's precache list, or if any import points at a missing file.
+- **PWA regression tests** check app identity and actual icon sizes, use Chromium's manifest and installability diagnostics, exercise install help and prompt outcomes, and verify that offline launches use Cutline's own cache while preserving sibling apps' caches. Browser tests run under `/cutline/` to match GitHub Pages. Native ChromeOS launcher installation still needs a device check.
 - **Browser tests** (`tests/e2e/`) drive the real app in Chromium: importing every media kind, dropping one or several files from the desktop onto the workspace, timeline and storyboard, the preview showing pictures (not black) while you drag the playhead, editing on the timeline, storyboard reordering, overlays and preview dragging, music dimming in the exported mix, split export to a zip, single MP4 and WebM export, Quick share GIFs, reloading with the project intact, working offline, and converting an AVI with the bundled FFmpeg.
 
 To use a Chromium or Chrome you already have, set `CHROMIUM_PATH=/path/to/chrome`.
