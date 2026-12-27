@@ -6,6 +6,7 @@ These files are copied unmodified from npm so the app runs without a build step.
 | --- | --- | --- | --- |
 | `vendor/mp4-muxer.mjs` | [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) | 5.2.2 | MIT |
 | `vendor/webm-muxer.mjs` | [webm-muxer](https://github.com/Vanilagy/webm-muxer) | 5.1.4 | MIT |
+| `vendor/mediabunny.min.mjs` | [mediabunny](https://github.com/Vanilagy/mediabunny) (reads video files for export) | 1.66.8 | MPL-2.0 |
 | `vendor/fflate.mjs` | [fflate](https://github.com/101arrowz/fflate) | 0.8.3 | MIT |
 | `vendor/gifenc.mjs` | [gifenc](https://github.com/mattdesl/gifenc) | 1.0.3 | MIT |
 | `vendor/heic2any.min.js` | [heic2any](https://github.com/alexcorvi/heic2any) | 0.0.4 | MIT (bundles libheif, LGPL-3.0) |

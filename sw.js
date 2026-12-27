@@ -3,7 +3,7 @@
 // the first time it's used (or when the user downloads it from Movie settings).
 // Bump VERSION whenever any file below changes so installed copies update.
 
-const VERSION = 'cutline-fbdd595010d5';
+const VERSION = 'cutline-78dbaca3854d';
 // Cache Storage is shared by every app on the origin (including sibling Pages
 // repositories). Only read or delete caches belonging to this app's scope.
 const CACHE_PREFIX = `cutline:${self.registration.scope}:`;
@@ -41,6 +41,7 @@ const PRECACHE = [
   'js/engine/convert.js',
   'js/engine/exporter.js',
   'js/engine/framerender.js',
+  'js/engine/framesource.js',
   'js/engine/gif.js',
   'js/engine/media.js',
   'js/engine/player.js',
@@ -63,6 +64,7 @@ const PRECACHE = [
   'vendor/fflate.mjs',
   'vendor/gifenc.mjs',
   'vendor/heic2any.min.js',
+  'vendor/mediabunny.min.mjs',
   'vendor/mp4-muxer.mjs',
   'vendor/webm-muxer.mjs',
   'vendor/ffmpeg/classes.js',

@@ -40,16 +40,23 @@ async function pickVideoCodec(format, width, height, fps, bitrate) {
           ['avc1.42001F', 'avc'],
           ['vp09.00.41.08', 'vp9'],
         ];
+  let software = null;
   for (const [codec, mux] of list) {
+    if (software && mux !== software.mux) break; // don't change codec family just to get the GPU
     const config = { codec, width, height, bitrate, framerate: fps, latencyMode: 'quality' };
     if (mux === 'avc') config.avc = { format: 'avc' };
     try {
-      const r = await VideoEncoder.isConfigSupported(config);
-      if (r.supported) return { config, mux };
+      if (!(await VideoEncoder.isConfigSupported(config)).supported) continue;
+      // Take the first profile the GPU can encode. The config itself keeps the default preference
+      // ("hardware if possible"), so the browser can still switch to software if the GPU fails.
+      const gpu = await VideoEncoder.isConfigSupported({ ...config, hardwareAcceleration: 'prefer-hardware' }).catch(() => null);
+      if (gpu?.supported) return { config, mux, hardware: true };
+      software ||= { config, mux, hardware: false };
     } catch {
       /* try next */
     }
   }
+  if (software) return software;
   throw new Error(`This browser can't encode ${format.toUpperCase()} video at ${width}×${height}. Try a lower resolution or the other format.`);
 }
 
@@ -244,6 +251,7 @@ async function encodeRange({ project, media, renderer, start, end, part, W, H, f
   };
 
   let encodeError = null;
+  let wake = null;
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       try {
@@ -253,8 +261,13 @@ async function encodeRange({ project, media, renderer, start, end, part, W, H, f
         encodeError = e;
       }
     },
-    error: (e) => (encodeError = e),
+    error: (e) => {
+      encodeError = e;
+      wake?.();
+    },
   });
+  // An event rather than a timer: browsers slow timers right down in background tabs.
+  encoder.ondequeue = () => wake?.();
   encoder.configure(video.config);
 
   const frames = Math.max(1, Math.round((end - start) * fps));
@@ -268,7 +281,7 @@ async function encodeRange({ project, media, renderer, start, end, part, W, H, f
       const frame = new VideoFrame(canvas, { timestamp: Math.round((i / fps) * 1e6), duration: Math.round(1e6 / fps) });
       encoder.encode(frame, { keyFrame: i % keyEvery === 0 });
       frame.close();
-      while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 4));
+      while (encoder.encodeQueueSize > 4 && !encodeError) await new Promise((r) => (wake = r));
       onFrame && onFrame();
     }
     await encoder.flush();
@@ -366,6 +379,9 @@ export async function exportMovie({ project, media, writable = null, onProgress,
     const blob = await sink.close('application/zip');
     return { blob, name, parts: parts.length, audioCodec: audio?.config.codec || null };
   } finally {
+    const sec = (performance.now() - t0) / 1000;
+    const slow = renderer.seeking.size ? `, ${renderer.seeking.size} clip(s) read by seeking (slow)` : '';
+    console.info(`Export: ${done} frames in ${sec.toFixed(1)} s (${(done / sec).toFixed(0)} fps), ${video.config.codec} ${video.hardware ? 'GPU' : 'software'} encoder${slow}`);
     renderer.dispose();
     media.clearAudioCache();
   }

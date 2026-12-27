@@ -143,7 +143,7 @@ scripts/      dev server, precache check, service-worker version stamp
 A few design decisions worth knowing:
 
 - **One renderer for everything.** `js/core/render-plan.js` decides what's visible at a time (clips, transition progress, overlays in lane order) and `js/engine/compositor.js` draws it. The preview, exported frames, GIF frames and saved stills all go through the same code, so what you see is what you export.
-- **Export is frame-accurate.** Each frame seeks its video elements to the exact source time before drawing, then frames go through WebCodecs (`VideoEncoder`/`AudioEncoder`) into MP4 or WebM. Sound is mixed per part with an `OfflineAudioContext` using the same fade and dimming curves as the preview.
+- **Export is frame-accurate and uses the GPU where it can.** Each clip is decoded front to back with WebCodecs (`VideoDecoder`, `js/engine/framesource.js`), drawn on a canvas, then encoded with `VideoEncoder`/`AudioEncoder` into MP4 or WebM. The browser runs decoding, drawing and encoding on the graphics hardware when the codec allows it. A clip that can't be decoded that way falls back to seeking a video element for every frame, which gives a result but is many times slower. Sound is mixed per part with an `OfflineAudioContext` using the same fade and dimming curves as the preview.
 - **Media stays on disk.** Imported files are streamed into OPFS. Only thumbnails, waveform peaks and a few decoded frames stay in memory, which keeps memory use modest for typical projects whatever their length.
 - **Undo is snapshot-based.** The project is small JSON (media bytes live elsewhere), so each edit stores the previous project state.
 
@@ -151,7 +151,7 @@ A few design decisions worth knowing:
 
 - **Chrome and Edge (desktop) are the supported browsers.** Firefox may work partly; Safari and phones aren't supported.
 - Chrome on Linux can't encode AAC sound, so MP4 exports there use Opus sound (it plays in browsers and VLC; some older players may be silent). Windows and macOS use AAC.
-- Export speed depends on the footage: each frame waits for a seek, so long 4K exports take a while. Keep the tab open; it can be in the background.
+- Export speed depends on the footage and the computer's video hardware. The browser console (F12) reports the speed after each export, whether the GPU can encode the chosen format, and any clips that had to use the slow path. Keep the tab open; it can be in the background.
 - Sound is decoded whole for export and waveforms. Videos over 400 MB have their sound extracted with FFmpeg first. Very long movies need more memory.
 - The FFmpeg converter is single-threaded and slower than native FFmpeg; files over about 2 GB may be too big for it.
 - While you drag the playhead, the preview shows each frame as soon as the browser finishes seeking to it, holding the previous frame in between. On long, high-resolution phone videos the picture can trail the cursor by a moment; it lands on the exact frame when you stop.

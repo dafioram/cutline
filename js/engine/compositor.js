@@ -15,12 +15,14 @@ function roundRect(ctx, x, y, w, h, r) {
   else ctx.rect(x, y, w, h);
 }
 
-function drawContain(ctx, src, sw, sh, W, H) {
+function drawContain(ctx, src, W, H) {
+  const { w: sw, h: sh } = src;
   if (!sw || !sh) return;
   const s = Math.min(W / sw, H / sh);
   const w = sw * s;
   const h = sh * s;
-  ctx.drawImage(src, (W - w) / 2, (H - h) / 2, w, h);
+  if (src.draw) src.draw(ctx, (W - w) / 2, (H - h) / 2, w, h);
+  else ctx.drawImage(src.el, (W - w) / 2, (H - h) / 2, w, h);
 }
 
 function hexToRgba(hex, a) {
@@ -34,7 +36,8 @@ function hexToRgba(hex, a) {
  * @param {CanvasRenderingContext2D} ctx  already scaled so that drawing units are output pixels (W x H)
  * @param {object} opts
  *   project, plan, W, H, duration
- *   source(layer, index) -> {el, w, h} | null       drawable for a video/image layer
+ *   source(layer, index) -> {el, w, h} | null       drawable for a video/image layer; a source can
+ *                                                   have draw(ctx, x, y, w, h) instead of el
  *   imageFor(mediaId) -> ImageBitmap | null         logos
  *   parts: [{index,start,end}] | null               when splitting
  *   part: {index,start,end} | null                  forced part (export)
@@ -77,7 +80,7 @@ function drawLayer(ctx, layer, index, opts) {
     drawTitle(ctx, layer.clip.title, W, H);
   } else {
     const src = opts.source(layer, index);
-    if (src) drawContain(ctx, src.el, src.w, src.h, W, H);
+    if (src) drawContain(ctx, src, W, H);
   }
   ctx.restore();
 }
